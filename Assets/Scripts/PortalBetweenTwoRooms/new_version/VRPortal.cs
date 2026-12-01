@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -9,12 +10,13 @@ public class VRPortal : MonoBehaviour
     public VRPortal destinationPortal;
     public Camera playerCamera; // La cámara del jugador, para calcular la posición relativa al portal
     public vrPortalCamera portalCamera; // Referencia al script que controla las cámaras del portal
-    private struct DuplicatedObjects
+    [System.Serializable]
+    public struct DuplicatedObjects
     {
         public GameObject original;
         public GameObject duplicate;
     }
-    private List<DuplicatedObjects> duplicatedObjects = new List<DuplicatedObjects>();
+    public List<DuplicatedObjects> duplicatedObjects = new List<DuplicatedObjects>();
     private bool portalCameraStatus = true; // Estado de las cámaras del portal
     private static readonly Matrix4x4 PortalFlip = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
     //Para mostrar 
@@ -73,10 +75,25 @@ public class VRPortal : MonoBehaviour
 
     public void HandleTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player"))
-        {
-            Debug.Log("Entered portal from front");
+        if(other.CompareTag("Duplicated")) 
+        { 
+            return; 
         }
+        if (other.CompareTag("Player")) 
+        { 
+            Debug.Log("Entered portal from front"); return; 
+        } 
+
+        GameObject original = other.gameObject; 
+        GameObject duplicate = Instantiate(original);
+        duplicate.tag = "Duplicated"; // Cambiamos la etiqueta para diferenciarlos
+        duplicatedObjects.Add(
+            new DuplicatedObjects 
+            { 
+                original = original, 
+                duplicate = duplicate
+            }
+        );
     }
 
     public void HandleTriggerExit(Collider other)
