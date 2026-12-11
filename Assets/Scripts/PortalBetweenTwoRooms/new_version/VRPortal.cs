@@ -83,7 +83,7 @@ public class VRPortal : MonoBehaviour
         { 
             Debug.Log("Entered portal from front"); return; 
         } 
-        if(other.CompareTag("Grabbable"))
+        if(other.CompareTag("Grabbable") || other.CompareTag("hand"))
         {
             GameObject original = other.gameObject; 
             GameObject duplicate = Instantiate(original);
@@ -127,7 +127,7 @@ public class VRPortal : MonoBehaviour
             if (!exitedFromFront)
             {
                 Teleport();
-                deleteDuplicatedObject(other.gameObject);
+                deleteAllDuplicatedObjects();
             }
         }
         else if(other.CompareTag("Grabbable"))
@@ -141,7 +141,10 @@ public class VRPortal : MonoBehaviour
             }
             else
             {
-                //deleteDuplicatedObject(other.gameObject);
+                //Es un objeto que lo arrojaron, por lo que lo teletransportamos al otro portal y eliminamos el duplicado
+                GameObject original = other.gameObject;
+                TeleportObject(original);
+                deleteDuplicatedObject(original);
             }
         }
     }
@@ -156,6 +159,17 @@ public class VRPortal : MonoBehaviour
                 break;
             }
         }
+    }
+    private void deleteAllDuplicatedObjects()
+    {
+        foreach (var obj in duplicatedObjects)
+        {
+            if (obj.duplicate != null)
+            {
+                Destroy(obj.duplicate);
+            }
+        }
+        duplicatedObjects.Clear();
     }
 
     public void turnOnPortalCameras()
@@ -182,6 +196,14 @@ public class VRPortal : MonoBehaviour
         // Movemos la raíz, lo que arrastrará a la cámara consigo manteniendo su posición relativa
         xrOriginRoot.position = destinationPortal.transform.position + positionOffset;
         destinationPortal.turnOffPortalCameras();
+    }
+    private void TeleportObject(GameObject original)
+    {
+        // Calculamos el offset basándonos en la posición actual del objeto
+        Vector3 positionOffset = original.transform.position - transform.position;
+        
+        // Movemos el objeto al otro portal manteniendo su posición relativa
+        original.transform.position = destinationPortal.transform.position + positionOffset;
     }
 
 }
