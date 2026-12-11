@@ -83,21 +83,39 @@ public class VRPortal : MonoBehaviour
         { 
             Debug.Log("Entered portal from front"); return; 
         } 
-
-        GameObject original = other.gameObject; 
-        GameObject duplicate = Instantiate(original);
-        duplicate.tag = "Duplicated"; // Cambiamos la etiqueta para diferenciarlos
-        duplicatedObjects.Add(
-            new DuplicatedObjects 
-            { 
-                original = original, 
-                duplicate = duplicate
-            }
-        );
+        if(other.CompareTag("Grabbable"))
+        {
+            GameObject original = other.gameObject; 
+            GameObject duplicate = Instantiate(original);
+            duplicate.tag = "Duplicated"; // Cambiamos la etiqueta para diferenciarlos
+            duplicatedObjects.Add(
+                new DuplicatedObjects 
+                { 
+                    original = original, 
+                    duplicate = duplicate
+                }
+            );
+        }
     }
-
+    void Update()
+    {
+        foreach (var obj in duplicatedObjects)
+        {
+            if (obj.original != null && obj.duplicate != null)
+            {
+                Vector3 positionOffset = obj.original.transform.position - transform.position;
+        
+                // Movemos la raíz, lo que arrastrará a la cámara consigo manteniendo su posición relativa
+                obj.duplicate.transform.position = destinationPortal.transform.position + positionOffset;
+            }
+        }
+    }
     public void HandleTriggerExit(Collider other)
     {
+        if(other.tag == "Duplicated") 
+        { 
+            return; 
+        }
         if (other.CompareTag("Player"))
         {
             Vector3 playerHeadPosition = other.transform.position;
@@ -109,6 +127,33 @@ public class VRPortal : MonoBehaviour
             if (!exitedFromFront)
             {
                 Teleport();
+                deleteDuplicatedObject(other.gameObject);
+            }
+        }
+        else if(other.CompareTag("Grabbable"))
+        {
+            UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabbalbeObject =
+                other.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (grabbalbeObject != null && grabbalbeObject.isSelected)
+            {
+                // Si el objeto está siendo agarrado, no lo eliminamos
+                return;
+            }
+            else
+            {
+                //deleteDuplicatedObject(other.gameObject);
+            }
+        }
+    }
+    private void deleteDuplicatedObject(GameObject original)
+    {
+        for (int i = 0; i < duplicatedObjects.Count; i++)
+        {
+            if (duplicatedObjects[i].original.Equals(original))
+            {
+                Destroy(duplicatedObjects[i].duplicate);
+                duplicatedObjects.RemoveAt(i);
+                break;
             }
         }
     }
