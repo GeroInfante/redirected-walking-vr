@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 public class VRPortal : MonoBehaviour
 {
     public Transform xrOriginRoot; // Lo usamos SOLO para moverlo.
-
+    public Material duplicatedMaterial; 
     public VRPortal destinationPortal;
     public Camera playerCamera; // La cámara del jugador, para calcular la posición relativa al portal
     public vrPortalCamera portalCamera; // Referencia al script que controla las cámaras del portal
@@ -75,18 +75,16 @@ public class VRPortal : MonoBehaviour
 
     public void HandleTriggerEnter(Collider other)
     {
-        if(other.CompareTag("Duplicated")) 
-        { 
-            return; 
-        }
         if (other.CompareTag("Player")) 
         { 
             Debug.Log("Entered portal from front"); return; 
         } 
-        if(other.CompareTag("Grabbable") || other.CompareTag("hand"))
+        if(other.CompareTag("Grabbable"))
         {
             GameObject original = other.gameObject; 
             GameObject duplicate = Instantiate(original);
+            duplicate.GetComponent<Renderer>().material = duplicatedMaterial;
+            duplicate.GetComponent<Collider>().enabled = false; // Desactivamos el collider del duplicado
             duplicate.tag = "Duplicated"; // Cambiamos la etiqueta para diferenciarlos
             duplicatedObjects.Add(
                 new DuplicatedObjects 
@@ -112,10 +110,6 @@ public class VRPortal : MonoBehaviour
     }
     public void HandleTriggerExit(Collider other)
     {
-        if(other.tag == "Duplicated") 
-        { 
-            return; 
-        }
         if (other.CompareTag("Player"))
         {
             Vector3 playerHeadPosition = other.transform.position;
@@ -129,23 +123,38 @@ public class VRPortal : MonoBehaviour
                 Teleport();
                 deleteAllDuplicatedObjects();
             }
+            return;
         }
-        else if(other.CompareTag("Grabbable"))
+
+        if (other.CompareTag("Grabbable"))
         {
+            Debug.Log("Es agarrable");
+            Vector3 objectPosition = other.transform.position;
+            Vector3 portalToObject = objectPosition - transform.position;
+            bool exitedFromFront = Vector3.Dot(transform.forward, portalToObject) > 0f;
+            if (exitedFromFront)
+            {
+                deleteDuplicatedObject(other.gameObject);
+                Debug.Log("Sale por el frente con nombre: " + other.name);
+                return;
+            }
             UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabbalbeObject =
                 other.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
             if (grabbalbeObject != null && grabbalbeObject.isSelected)
             {
-                // Si el objeto está siendo agarrado, no lo eliminamos
+                Debug.Log("Es sostenido por el jugador, no teletransporta: " + other.name);
                 return;
             }
             else
             {
+                Debug.Log("objeto suelto");
                 //Es un objeto que lo arrojaron, por lo que lo teletransportamos al otro portal y eliminamos el duplicado
+                Debug.Log("Sale por atras, teletransportando: " + other.name);
                 GameObject original = other.gameObject;
                 TeleportObject(original);
                 deleteDuplicatedObject(original);
             }
+            return;
         }
     }
     private void deleteDuplicatedObject(GameObject original)

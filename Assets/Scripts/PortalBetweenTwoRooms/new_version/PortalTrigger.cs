@@ -7,12 +7,18 @@ public class PortalTrigger : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (parentPortal != null)
+        {
+            Debug.Log("PortalTrigger: OnTriggerEnter called for " + other.name);
             parentPortal.HandleTriggerEnter(other);
+        }
     }
 
     private void OnTriggerExit(Collider other)
     {
         if (parentPortal != null)
+        {
+            Debug.Log("PortalTrigger: OnTriggerExit called for " + other.name);
             parentPortal.HandleTriggerExit(other);
+        }
     }
 }
