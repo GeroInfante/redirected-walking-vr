@@ -9,7 +9,7 @@ public class PortalTrigger : MonoBehaviour
         if (parentPortal != null)
         {
             Debug.Log("PortalTrigger: OnTriggerEnter called for " + other.name);
-            parentPortal.HandleTriggerEnter(other);
+            parentPortal.getTriggerHandler().HandleTriggerEnter(other);
         }
     }
 
@@ -18,7 +18,7 @@ public class PortalTrigger : MonoBehaviour
         if (parentPortal != null)
         {
             Debug.Log("PortalTrigger: OnTriggerExit called for " + other.name);
-            parentPortal.HandleTriggerExit(other);
+            parentPortal.getTriggerHandler().HandleTriggerExit(other);
         }
     }
 }

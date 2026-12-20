@@ -21,6 +21,7 @@ public class VRPortal : MonoBehaviour
     private static readonly Matrix4x4 PortalFlip = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
     //Para mostrar 
     public MeshRenderer portalScreenRenderer;
+    private TriggerHandler triggerHandler;
 
     private void OnEnable()
     {
@@ -71,30 +72,10 @@ public class VRPortal : MonoBehaviour
         Material portalMat = portalScreenRenderer.material;
         portalMat.SetTexture("_leftTex", destinationPortal.portalCamera.leftRenderTexture);
         portalMat.SetTexture("_RightTex", destinationPortal.portalCamera.rightRenderTexture);
+        triggerHandler = new TriggerHandler(this);
     }
 
-    public void HandleTriggerEnter(Collider other)
-    {
-        if (other.CompareTag("Player")) 
-        { 
-            Debug.Log("Entered portal from front"); return; 
-        } 
-        if(other.CompareTag("Grabbable"))
-        {
-            GameObject original = other.gameObject; 
-            GameObject duplicate = Instantiate(original);
-            duplicate.GetComponent<Renderer>().material = duplicatedMaterial;
-            duplicate.GetComponent<Collider>().enabled = false; // Desactivamos el collider del duplicado
-            duplicate.tag = "Duplicated"; // Cambiamos la etiqueta para diferenciarlos
-            duplicatedObjects.Add(
-                new DuplicatedObjects 
-                { 
-                    original = original, 
-                    duplicate = duplicate
-                }
-            );
-        }
-    }
+    
     void Update()
     {
         foreach (var obj in duplicatedObjects)
@@ -108,56 +89,8 @@ public class VRPortal : MonoBehaviour
             }
         }
     }
-    public void HandleTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            Vector3 playerHeadPosition = other.transform.position;
-            Vector3 portalToHead = playerHeadPosition - transform.position;
-            bool exitedFromFront = Vector3.Dot(transform.forward, portalToHead) > 0f;
-            
-            Debug.Log("exitedFromFront: " + exitedFromFront);
-            
-            if (!exitedFromFront)
-            {
-                Teleport();
-                deleteAllDuplicatedObjects();
-            }
-            return;
-        }
 
-        if (other.CompareTag("Grabbable"))
-        {
-            Debug.Log("Es agarrable");
-            Vector3 objectPosition = other.transform.position;
-            Vector3 portalToObject = objectPosition - transform.position;
-            bool exitedFromFront = Vector3.Dot(transform.forward, portalToObject) > 0f;
-            if (exitedFromFront)
-            {
-                deleteDuplicatedObject(other.gameObject);
-                Debug.Log("Sale por el frente con nombre: " + other.name);
-                return;
-            }
-            UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabbalbeObject =
-                other.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
-            if (grabbalbeObject != null && grabbalbeObject.isSelected)
-            {
-                Debug.Log("Es sostenido por el jugador, no teletransporta: " + other.name);
-                return;
-            }
-            else
-            {
-                Debug.Log("objeto suelto");
-                //Es un objeto que lo arrojaron, por lo que lo teletransportamos al otro portal y eliminamos el duplicado
-                Debug.Log("Sale por atras, teletransportando: " + other.name);
-                GameObject original = other.gameObject;
-                TeleportObject(original);
-                deleteDuplicatedObject(original);
-            }
-            return;
-        }
-    }
-    private void deleteDuplicatedObject(GameObject original)
+    public void deleteDuplicatedObject(GameObject original)
     {
         for (int i = 0; i < duplicatedObjects.Count; i++)
         {
@@ -169,7 +102,7 @@ public class VRPortal : MonoBehaviour
             }
         }
     }
-    private void deleteAllDuplicatedObjects()
+    public void deleteAllDuplicatedObjects()
     {
         foreach (var obj in duplicatedObjects)
         {
@@ -196,7 +129,7 @@ public class VRPortal : MonoBehaviour
         return playerCamera.transform.position - transform.position;
     }
 
-    private void Teleport()
+    public void Teleport()
     {
         turnOnPortalCameras();
         // Calculamos el offset basándonos en la posición actual de la raíz completa
@@ -206,13 +139,17 @@ public class VRPortal : MonoBehaviour
         xrOriginRoot.position = destinationPortal.transform.position + positionOffset;
         destinationPortal.turnOffPortalCameras();
     }
-    private void TeleportObject(GameObject original)
+    public void TeleportObject(GameObject original)
     {
         // Calculamos el offset basándonos en la posición actual del objeto
         Vector3 positionOffset = original.transform.position - transform.position;
         
         // Movemos el objeto al otro portal manteniendo su posición relativa
         original.transform.position = destinationPortal.transform.position + positionOffset;
+    }
+    public TriggerHandler getTriggerHandler()
+    {
+        return triggerHandler;
     }
 
 }
