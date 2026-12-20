@@ -3,9 +3,11 @@ using UnityEngine;
 public class TriggerHandler
 {
     private VRPortal portal;
+    private PortalObjectsRegistry portalObjectsRegistry;
     public TriggerHandler(VRPortal portal)
     {
         this.portal = portal;
+        this.portalObjectsRegistry = portal.getPortalObjectsRegistry();
     }
     public void HandleTriggerEnter(Collider other)
     {
@@ -16,17 +18,16 @@ public class TriggerHandler
         if(other.CompareTag("Grabbable"))
         {
             GameObject original = other.gameObject; 
+            if(portalObjectsRegistry.IsCrossHeldObject(original))
+            {
+                portalObjectsRegistry.DeleteCrossHeldObject(original);
+                return;
+            }
             GameObject duplicate = UnityEngine.Object.Instantiate(original);
             duplicate.GetComponent<Renderer>().material = portal.duplicatedMaterial;
             duplicate.GetComponent<Collider>().enabled = false; // Desactivamos el collider del duplicado
             duplicate.tag = "Duplicated"; // Cambiamos la etiqueta para diferenciarlos
-            portal.duplicatedObjects.Add(
-                new DuplicatedObjects 
-                { 
-                    original = original, 
-                    duplicate = duplicate
-                }
-            );
+            portalObjectsRegistry.RegisterDuplicatedObject(original, duplicate);
         }
     }
     public void HandleTriggerExit(Collider other)
@@ -42,7 +43,7 @@ public class TriggerHandler
             if (!exitedFromFront)
             {
                 portal.TeleportPlayer();
-                portal.deleteAllDuplicatedObjects();
+                portalObjectsRegistry.deleteAllDuplicatedObjects();
             }
             return;
         }
@@ -55,7 +56,7 @@ public class TriggerHandler
             bool exitedFromFront = Vector3.Dot(portal.transform.forward, portalToObject) > 0f;
             if (exitedFromFront)
             {
-                portal.deleteDuplicatedObject(other.gameObject);
+                portalObjectsRegistry.DeleteDuplicatedObject(other.gameObject);
                 Debug.Log("Sale por el frente con nombre: " + other.name);
                 return;
             }
@@ -65,7 +66,7 @@ public class TriggerHandler
             {
                 Debug.Log("Es sostenido por el jugador, no teletransporta: " + other.name);
                 //Deberia mantener el duplicado hasta que lo suelte en la parte de atras del portal, y ahi si teletransportarlo y eliminar el duplicado
-
+                portalObjectsRegistry.RegisterCrossHeldObject(other.gameObject);
                 return;
             }
             else
@@ -75,7 +76,7 @@ public class TriggerHandler
                 Debug.Log("Sale por atras, teletransportando: " + other.name);
                 GameObject original = other.gameObject;
                 portal.TeleportObject(original);
-                portal.deleteDuplicatedObject(original);
+                portalObjectsRegistry.DeleteDuplicatedObject(original);
             }
             return;
         }

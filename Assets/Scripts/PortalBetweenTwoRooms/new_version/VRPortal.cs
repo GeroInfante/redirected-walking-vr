@@ -10,12 +10,12 @@ public class VRPortal : MonoBehaviour
     public VRPortal destinationPortal;
     public Camera playerCamera; // La cámara del jugador, para calcular la posición relativa al portal
     public vrPortalCamera portalCamera; // Referencia al script que controla las cámaras del portal
-    public List<DuplicatedObjects> duplicatedObjects = new List<DuplicatedObjects>();
     private bool portalCameraStatus = true; // Estado de las cámaras del portal
     private static readonly Matrix4x4 PortalFlip = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
     //Para mostrar 
     public MeshRenderer portalScreenRenderer;
     private TriggerHandler triggerHandler;
+    private PortalObjectsRegistry portalObjectsRegistry;
 
     private void OnEnable()
     {
@@ -62,6 +62,7 @@ public class VRPortal : MonoBehaviour
     }
     private void Awake()
     {
+        portalObjectsRegistry = new PortalObjectsRegistry(this);
         triggerHandler = new TriggerHandler(this);
     }
     private void Start()
@@ -74,40 +75,7 @@ public class VRPortal : MonoBehaviour
     
     void Update()
     {
-        foreach (var obj in duplicatedObjects)
-        {
-            if (obj.original != null && obj.duplicate != null)
-            {
-                Vector3 positionOffset = obj.original.transform.position - transform.position;
-        
-                // Movemos la raíz, lo que arrastrará a la cámara consigo manteniendo su posición relativa
-                obj.duplicate.transform.position = destinationPortal.transform.position + positionOffset;
-            }
-        }
-    }
-
-    public void deleteDuplicatedObject(GameObject original)
-    {
-        for (int i = 0; i < duplicatedObjects.Count; i++)
-        {
-            if (duplicatedObjects[i].original.Equals(original))
-            {
-                Destroy(duplicatedObjects[i].duplicate);
-                duplicatedObjects.RemoveAt(i);
-                break;
-            }
-        }
-    }
-    public void deleteAllDuplicatedObjects()
-    {
-        foreach (var obj in duplicatedObjects)
-        {
-            if (obj.duplicate != null)
-            {
-                Destroy(obj.duplicate);
-            }
-        }
-        duplicatedObjects.Clear();
+        portalObjectsRegistry.UpdateDuplicatedObjectsPositions();
     }
 
     public void turnOnPortalCameras()
@@ -119,10 +87,6 @@ public class VRPortal : MonoBehaviour
     {
         portalCameraStatus = false;
         portalCamera.turnOffCameras();
-    }
-    public Vector3 getCameraDistanceToPortal()
-    {
-        return playerCamera.transform.position - transform.position;
     }
 
     public void TeleportPlayer()
@@ -146,6 +110,11 @@ public class VRPortal : MonoBehaviour
     public TriggerHandler getTriggerHandler()
     {
         return triggerHandler;
+    }
+
+    public PortalObjectsRegistry getPortalObjectsRegistry()
+    {
+        return portalObjectsRegistry;
     }
 
 }
