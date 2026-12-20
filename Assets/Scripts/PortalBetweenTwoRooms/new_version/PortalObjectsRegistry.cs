@@ -73,7 +73,7 @@ public class PortalObjectsRegistry
             }
         }
     }
-    public void deleteAllDuplicatedObjects()
+    public void DeleteAllDuplicatedObjects()
     {
         foreach (var obj in duplicatedObjects)
         {
@@ -83,6 +83,7 @@ public class PortalObjectsRegistry
             }
         }
         duplicatedObjects.Clear();
+        crossHeldObjects.Clear();
     }
 
     public void UpdateDuplicatedObjectsPositions()
@@ -93,6 +94,22 @@ public class PortalObjectsRegistry
             {
                 Vector3 positionOffset = obj.original.transform.position - portal.transform.position;
                 obj.duplicate.transform.position = portal.destinationPortal.transform.position + positionOffset;
+            }
+        }
+    }
+
+    public void VerifyCrossHeldObjects()
+    {
+        for (int i = 0; i < crossHeldObjects.Count; i++)
+        {
+            var pair = crossHeldObjects[i];
+            UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabbalbeObject =
+                pair.original.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            if (!grabbalbeObject.isSelected)
+            {
+                portal.TeleportObject(pair.original);
+                crossHeldObjects.RemoveAt(i);
+                DeleteDuplicatedObject(pair.original);
             }
         }
     }

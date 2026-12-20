@@ -43,7 +43,7 @@ public class TriggerHandler
             if (!exitedFromFront)
             {
                 portal.TeleportPlayer();
-                portalObjectsRegistry.deleteAllDuplicatedObjects();
+                portalObjectsRegistry.DeleteAllDuplicatedObjects();
             }
             return;
         }

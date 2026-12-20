@@ -76,6 +76,7 @@ public class VRPortal : MonoBehaviour
     void Update()
     {
         portalObjectsRegistry.UpdateDuplicatedObjectsPositions();
+        portalObjectsRegistry.VerifyCrossHeldObjects();
     }
 
     public void turnOnPortalCameras()
