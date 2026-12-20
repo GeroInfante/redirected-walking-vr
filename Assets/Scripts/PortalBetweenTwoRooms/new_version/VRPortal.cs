@@ -1,24 +1,21 @@
 using System.Collections.Generic;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 public class VRPortal : MonoBehaviour
 {
     public Transform xrOriginRoot; // Lo usamos SOLO para moverlo.
-
+    public Material duplicatedMaterial; 
     public VRPortal destinationPortal;
     public Camera playerCamera; // La cámara del jugador, para calcular la posición relativa al portal
     public vrPortalCamera portalCamera; // Referencia al script que controla las cámaras del portal
-    private struct DuplicatedObjects
-    {
-        public GameObject original;
-        public GameObject duplicate;
-    }
-    private List<DuplicatedObjects> duplicatedObjects = new List<DuplicatedObjects>();
     private bool portalCameraStatus = true; // Estado de las cámaras del portal
     private static readonly Matrix4x4 PortalFlip = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
     //Para mostrar 
     public MeshRenderer portalScreenRenderer;
+    private TriggerHandler triggerHandler;
+    private PortalObjectsRegistry portalObjectsRegistry;
 
     private void OnEnable()
     {
@@ -63,7 +60,11 @@ public class VRPortal : MonoBehaviour
 
         portalCamera.SyncStereoEyes(playerCamera, destToThis, this.transform);
     }
-
+    private void Awake()
+    {
+        portalObjectsRegistry = new PortalObjectsRegistry(this);
+        triggerHandler = new TriggerHandler(this);
+    }
     private void Start()
     {
         Material portalMat = portalScreenRenderer.material;
@@ -71,29 +72,11 @@ public class VRPortal : MonoBehaviour
         portalMat.SetTexture("_RightTex", destinationPortal.portalCamera.rightRenderTexture);
     }
 
-    public void HandleTriggerEnter(Collider other)
+    
+    void Update()
     {
-        if (other.CompareTag("Player"))
-        {
-            Debug.Log("Entered portal from front");
-        }
-    }
-
-    public void HandleTriggerExit(Collider other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            Vector3 playerHeadPosition = other.transform.position;
-            Vector3 portalToHead = playerHeadPosition - transform.position;
-            bool exitedFromFront = Vector3.Dot(transform.forward, portalToHead) > 0f;
-            
-            Debug.Log("exitedFromFront: " + exitedFromFront);
-            
-            if (!exitedFromFront)
-            {
-                Teleport();
-            }
-        }
+        portalObjectsRegistry.UpdateDuplicatedObjectsPositions();
+        portalObjectsRegistry.VerifyCrossHeldObjects();
     }
 
     public void turnOnPortalCameras()
@@ -106,12 +89,8 @@ public class VRPortal : MonoBehaviour
         portalCameraStatus = false;
         portalCamera.turnOffCameras();
     }
-    public Vector3 getCameraDistanceToPortal()
-    {
-        return playerCamera.transform.position - transform.position;
-    }
 
-    private void Teleport()
+    public void TeleportPlayer()
     {
         turnOnPortalCameras();
         // Calculamos el offset basándonos en la posición actual de la raíz completa
@@ -120,6 +99,23 @@ public class VRPortal : MonoBehaviour
         // Movemos la raíz, lo que arrastrará a la cámara consigo manteniendo su posición relativa
         xrOriginRoot.position = destinationPortal.transform.position + positionOffset;
         destinationPortal.turnOffPortalCameras();
+    }
+    public void TeleportObject(GameObject original)
+    {
+        // Calculamos el offset basándonos en la posición actual del objeto
+        Vector3 positionOffset = original.transform.position - transform.position;
+        
+        // Movemos el objeto al otro portal manteniendo su posición relativa
+        original.transform.position = destinationPortal.transform.position + positionOffset;
+    }
+    public TriggerHandler getTriggerHandler()
+    {
+        return triggerHandler;
+    }
+
+    public PortalObjectsRegistry getPortalObjectsRegistry()
+    {
+        return portalObjectsRegistry;
     }
 
 }
