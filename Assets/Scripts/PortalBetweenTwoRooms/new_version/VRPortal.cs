@@ -10,12 +10,6 @@ public class VRPortal : MonoBehaviour
     public VRPortal destinationPortal;
     public Camera playerCamera; // La cámara del jugador, para calcular la posición relativa al portal
     public vrPortalCamera portalCamera; // Referencia al script que controla las cámaras del portal
-    [System.Serializable]
-    public struct DuplicatedObjects
-    {
-        public GameObject original;
-        public GameObject duplicate;
-    }
     public List<DuplicatedObjects> duplicatedObjects = new List<DuplicatedObjects>();
     private bool portalCameraStatus = true; // Estado de las cámaras del portal
     private static readonly Matrix4x4 PortalFlip = Matrix4x4.Rotate(Quaternion.Euler(0f, 180f, 0f));
@@ -66,13 +60,15 @@ public class VRPortal : MonoBehaviour
 
         portalCamera.SyncStereoEyes(playerCamera, destToThis, this.transform);
     }
-
+    private void Awake()
+    {
+        triggerHandler = new TriggerHandler(this);
+    }
     private void Start()
     {
         Material portalMat = portalScreenRenderer.material;
         portalMat.SetTexture("_leftTex", destinationPortal.portalCamera.leftRenderTexture);
         portalMat.SetTexture("_RightTex", destinationPortal.portalCamera.rightRenderTexture);
-        triggerHandler = new TriggerHandler(this);
     }
 
     
@@ -129,7 +125,7 @@ public class VRPortal : MonoBehaviour
         return playerCamera.transform.position - transform.position;
     }
 
-    public void Teleport()
+    public void TeleportPlayer()
     {
         turnOnPortalCameras();
         // Calculamos el offset basándonos en la posición actual de la raíz completa

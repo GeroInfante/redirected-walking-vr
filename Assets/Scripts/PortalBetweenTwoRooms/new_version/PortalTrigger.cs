@@ -3,13 +3,14 @@ using UnityEngine;
 public class PortalTrigger : MonoBehaviour
 {
     public VRPortal parentPortal;
+    private TriggerHandler triggerHandler;
     
     private void OnTriggerEnter(Collider other)
     {
         if (parentPortal != null)
         {
             Debug.Log("PortalTrigger: OnTriggerEnter called for " + other.name);
-            parentPortal.getTriggerHandler().HandleTriggerEnter(other);
+            triggerHandler.HandleTriggerEnter(other);
         }
     }
 
@@ -18,7 +19,12 @@ public class PortalTrigger : MonoBehaviour
         if (parentPortal != null)
         {
             Debug.Log("PortalTrigger: OnTriggerExit called for " + other.name);
-            parentPortal.getTriggerHandler().HandleTriggerExit(other);
+            triggerHandler.HandleTriggerExit(other);
         }
+    }
+    
+    private void Start()
+    {
+        triggerHandler = parentPortal.getTriggerHandler();
     }
 }

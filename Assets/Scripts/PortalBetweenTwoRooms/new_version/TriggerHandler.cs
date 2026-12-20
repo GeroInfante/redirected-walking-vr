@@ -21,7 +21,7 @@ public class TriggerHandler
             duplicate.GetComponent<Collider>().enabled = false; // Desactivamos el collider del duplicado
             duplicate.tag = "Duplicated"; // Cambiamos la etiqueta para diferenciarlos
             portal.duplicatedObjects.Add(
-                new VRPortal.DuplicatedObjects 
+                new DuplicatedObjects 
                 { 
                     original = original, 
                     duplicate = duplicate
@@ -41,7 +41,7 @@ public class TriggerHandler
             
             if (!exitedFromFront)
             {
-                portal.Teleport();
+                portal.TeleportPlayer();
                 portal.deleteAllDuplicatedObjects();
             }
             return;
@@ -64,6 +64,8 @@ public class TriggerHandler
             if (grabbalbeObject != null && grabbalbeObject.isSelected)
             {
                 Debug.Log("Es sostenido por el jugador, no teletransporta: " + other.name);
+                //Deberia mantener el duplicado hasta que lo suelte en la parte de atras del portal, y ahi si teletransportarlo y eliminar el duplicado
+
                 return;
             }
             else
