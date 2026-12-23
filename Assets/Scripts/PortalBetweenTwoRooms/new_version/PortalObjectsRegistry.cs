@@ -13,6 +13,11 @@ public class PortalObjectsRegistry
         crossHeldObjects = new List<DuplicatedObjects>();
     }
 
+    public List<DuplicatedObjects> GetDuplicatedObjects()
+    {
+        return duplicatedObjects;
+    }
+
     public void RegisterDuplicatedObject(GameObject original, GameObject duplicate)
     {
         duplicatedObjects.Add(new DuplicatedObjects { original = original, duplicate = duplicate });
@@ -36,6 +41,14 @@ public class PortalObjectsRegistry
         }
         return false;
     }
+
+    public bool IsSelected(GameObject original)
+    {
+        UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabbalbeObject =
+                original.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+        return grabbalbeObject.isSelected;
+    }
+
     private DuplicatedObjects SearchObjectPair(GameObject original)
     {
         DuplicatedObjects pairToReturn = new DuplicatedObjects();

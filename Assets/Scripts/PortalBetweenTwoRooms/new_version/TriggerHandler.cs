@@ -42,7 +42,9 @@ public class TriggerHandler
             
             if (!exitedFromFront)
             {
+                portal.TeleportAllObjects();
                 portal.TeleportPlayer();
+                //Aca deberia tepear a todos los objetos que esten en el portal siendo duplicados.
                 portalObjectsRegistry.DeleteAllDuplicatedObjects();
             }
             return;
@@ -60,9 +62,7 @@ public class TriggerHandler
                 Debug.Log("Sale por el frente con nombre: " + other.name);
                 return;
             }
-            UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable grabbalbeObject =
-                other.GetComponentInParent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
-            if (grabbalbeObject != null && grabbalbeObject.isSelected)
+            if (portalObjectsRegistry.IsSelected(other.gameObject))
             {
                 Debug.Log("Es sostenido por el jugador, no teletransporta: " + other.name);
                 //Deberia mantener el duplicado hasta que lo suelte en la parte de atras del portal, y ahi si teletransportarlo y eliminar el duplicado

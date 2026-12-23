@@ -104,9 +104,27 @@ public class VRPortal : MonoBehaviour
     {
         // Calculamos el offset basándonos en la posición actual del objeto
         Vector3 positionOffset = original.transform.position - transform.position;
+        Debug.Log("TeleportObject: " + original.name + "con pos:" + original.transform.position + " en el portal " + transform.name+ " pos: " + transform.position + " Con offset " + positionOffset);
         
         // Movemos el objeto al otro portal manteniendo su posición relativa
+        Debug.Log("Posicion del portal destino: " + destinationPortal.transform.position);
         original.transform.position = destinationPortal.transform.position + positionOffset;
+        Debug.Log("TeleportObject: New position of object " + original.name + " is " + original.transform.position);
+    }
+
+    public void TeleportAllObjects()
+    {
+        foreach (var obj in portalObjectsRegistry.GetDuplicatedObjects())
+        {
+            GameObject original = obj.original;
+
+            if (original != null && !portalObjectsRegistry.IsSelected(original))
+            {
+                original.GetComponent<SphereCollider>().enabled = false; // Desactivamos el collider del objeto original para evitar colisiones durante la teletransportación
+                TeleportObject(obj.original);
+                original.GetComponent<SphereCollider>().enabled = true; // Reactivamos el collider del objeto original después de la teletransportación
+            }
+        }
     }
     public TriggerHandler getTriggerHandler()
     {
